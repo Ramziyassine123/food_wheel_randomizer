@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aachen Food Wheel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 700px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 500px;
+            height: 500px;
+            margin: 0 auto 30px;
+        }
+
+        #wheelCanvas {
+            display: block;
+            margin: 0 auto;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 30px solid #FF1744;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+            z-index: 10;
+        }
+
+        #spinButton {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border: none;
+            padding: 20px 50px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+            margin-bottom: 20px;
+        }
+
+        #spinButton:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.6);
+        }
+
+        #spinButton:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        #result {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2E7D32;
+            min-height: 40px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .wheel-container {
+                width: 350px;
+                height: 350px;
+            }
+
+            h1 {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🍕 What Should I Eat in Aachen? 🍜</h1>
+
+    <div class="wheel-container">
+        <div class="pointer"></div>
+        <canvas id="wheelCanvas" width="500" height="500"></canvas>
+    </div>
+
+    <button id="spinButton">SPIN THE WHEEL!</button>
+    <div id="result"></div>
+</div>
+
+<script>
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const spinButton = document.getElementById('spinButton');
+    const resultDiv = document.getElementById('result');
+
+    const foods = [
+        "Pizza & Italian",
+        "Döner & Turkish",
+        "Chinese",
+        "Thai",
+        "Vietnamese",
+        "Sushi",
+        "Indian",
+        "Burgers",
+        "German Food",
+        "Middle Eastern",
+        "Fast Food",
+        "Healthy Bowls"
+    ];
+
+    const colors = [
+        '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A',
+        '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2',
+        '#F8B739', '#52B788', '#FF8C42', '#C77DFF'
+    ];
+
+    let rotation = 0;
+    let spinning = false;
+    let spinSpeed = 0;
+
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const radius = 230;
+
+    function drawWheel() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const anglePerSegment = (2 * Math.PI) / foods.length;
+
+        // Draw segments
+        for (let i = 0; i < foods.length; i++) {
+            const startAngle = rotation + i * anglePerSegment;
+            const endAngle = startAngle + anglePerSegment;
+
+            // Draw segment
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+            ctx.lineTo(centerX, centerY);
+            ctx.fillStyle = colors[i];
+            ctx.fill();
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Draw text
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(startAngle + anglePerSegment / 2);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 14px Arial';
+            ctx.fillText(foods[i], radius - 20, 5);
+            ctx.restore();
+        }
+
+        // Draw center circle
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, 40, 0, 2 * Math.PI);
+        ctx.fillStyle = '#333';
+        ctx.fill();
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+    }
+
+    function startSpin() {
+        if (!spinning) {
+            spinning = true;
+            spinButton.disabled = true;
+            resultDiv.textContent = '';
+            spinSpeed = Math.random() * 0.3 + 0.4;
+            animateSpin();
+        }
+    }
+
+    function animateSpin() {
+        if (spinSpeed > 0.001) {
+            rotation += spinSpeed;
+            spinSpeed *= 0.98;
+            drawWheel();
+            requestAnimationFrame(animateSpin);
+        } else {
+            spinning = false;
+            spinButton.disabled = false;
+            showResult();
+        }
+    }
+
+    function showResult() {
+        const anglePerSegment = (2 * Math.PI) / foods.length;
+        const pointerAngle = (3 * Math.PI / 2 - rotation) % (2 * Math.PI);
+        const positiveAngle = pointerAngle < 0 ? pointerAngle + 2 * Math.PI : pointerAngle;
+        const selectedIndex = Math.floor(positiveAngle / anglePerSegment);
+        const selectedFood = foods[selectedIndex];
+
+        resultDiv.textContent = `🎉 You're eating: ${selectedFood}! 🎉`;
+    }
+
+    spinButton.addEventListener('click', startSpin);
+
+    // Initial draw
+    drawWheel();
+</script>
+</body>
+</html>
